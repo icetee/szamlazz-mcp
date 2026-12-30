@@ -5,3 +5,5 @@ dist/
 *.key
 companies.json
 .nvmrc
+examples/kubernetes/secret.env
+examples/docker-compose/Szamlak/

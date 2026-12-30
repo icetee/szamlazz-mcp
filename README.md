@@ -273,6 +273,10 @@ A PDF fájlok alapértelmezetten a `~/Szamlak/{cégnév}/` mappába kerülnek me
 - Input validáció (dátumformátum, email, tömb méretek)
 - Az API kommunikáció kizárólag HTTPS-en történik
 
+## Futtatás konténerben
+
+Docker Compose és Kubernetes minta az [`examples/`](examples/README.md) mappában. A szerver stdio-n beszél, ezért az MCP kliens indítja a konténerben (`docker compose run` vagy `kubectl exec`); a leírás a kliensbeállítást is tartalmazza.
+
 ## Fejlesztés és tesztek
 
 ```bash

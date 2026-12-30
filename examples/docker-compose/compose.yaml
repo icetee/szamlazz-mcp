@@ -1,0 +1,38 @@
+# Számlázz.hu MCP szerver Docker Compose-zal.
+#
+# A szerver stdio-n beszél (nincs HTTP portja): nem `docker compose up`-pal fut a háttérben,
+# hanem az MCP kliens indítja munkamenetenként:
+#
+#   docker compose -f /TELJES/UT/examples/docker-compose/compose.yaml run --rm -T szamlazz-mcp
+#
+# Előtte egyszer: `cp .env.example .env`, töltsd ki, majd `docker compose build`.
+# Részletek: examples/README.md
+
+name: szamlazz-mcp
+
+services:
+  szamlazz-mcp:
+    build:
+      context: ../..
+    image: szamlazz-mcp:local
+    stdin_open: true
+    init: true
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      # Cégek és API kulcsok (companies.json): névvel ellátott kötet, megmarad a futások között.
+      - config:/home/node/.szamlazz-mcp
+      # A letöltött PDF-ek a gépeden, alapból ebben a mappában (Szamlak/{cégnév}/).
+      # Linuxon a mappa legyen az 1000-es uid-é: mkdir -p Szamlak && sudo chown 1000:1000 Szamlak
+      - ${SZAMLAZZ_PDF_DIR:-./Szamlak}:/home/node/Szamlak
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  config:

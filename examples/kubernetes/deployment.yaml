@@ -1,0 +1,67 @@
+# A szerver stdio-n beszél, nincs portja, ezért nincs Service sem. A pod csak készenlétben áll
+# (a tartós kötettel és a Secret-tel), és a kliens munkamenetenként indít benne egy szervert:
+#   kubectl exec -i -n szamlazz-mcp deploy/szamlazz-mcp -- node dist/index.js
+# Az exec-kel indított folyamat megkapja a konténer környezetét (Secret, HOME).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: szamlazz-mcp
+spec:
+  replicas: 1 # a ReadWriteOnce kötet miatt egy példány
+  strategy:
+    type: Recreate
+  template:
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: szamlazz-mcp
+          image: szamlazz-mcp
+          imagePullPolicy: IfNotPresent
+          workingDir: /app
+          command: ["sh", "-c", "trap 'exit 0' TERM INT; while :; do sleep 3600 & wait $!; done"]
+          env:
+            # A konfiguráció a ~/.szamlazz-mcp-ben, a PDF-ek a ~/Szamlak-ban vannak: a HOME a tartós kötet.
+            - name: HOME
+              value: /data
+            # Tárhely nélküli mód: a cég csak a Secret-ből jön, a PDF base64-ként jön vissza, lemezre semmi nem kerül.
+            # - name: SMITHERY_HOSTED
+            #   value: "1"
+          envFrom:
+            - secretRef:
+                name: szamlazz-mcp
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: tmp
+              mountPath: /tmp
+          readinessProbe:
+            exec:
+              command: ["test", "-f", "/app/dist/index.js"]
+            periodSeconds: 60
+          resources:
+            requests:
+              cpu: 10m
+              memory: 64Mi
+            limits:
+              # Minden munkamenet egy külön node folyamat (~50-70 MiB).
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: szamlazz-mcp-data
+        - name: tmp
+          emptyDir:
+            medium: Memory
+            sizeLimit: 16Mi

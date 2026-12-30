@@ -1,0 +1,33 @@
+# Számlázz.hu MCP szerver Kubernetesen.
+#
+#   cp secret.env.example secret.env   # töltsd ki; a secret.env nincs verziókezelve
+#   kubectl apply -k examples/kubernetes
+#
+# A kliens munkamenetenként indít egy szervert a podban:
+#   kubectl exec -i -n szamlazz-mcp deploy/szamlazz-mcp -- node dist/index.js
+# Részletek: examples/README.md
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: szamlazz-mcp
+
+labels:
+  - pairs:
+      app.kubernetes.io/name: szamlazz-mcp
+    includeSelectors: true
+
+resources:
+  - namespace.yaml
+  - pvc.yaml
+  - deployment.yaml
+
+secretGenerator:
+  - name: szamlazz-mcp
+    envs:
+      - secret.env
+
+images:
+  # Írd át a saját registryd image-ére (docker build -t REGISTRY/szamlazz-mcp:2.0.0 . && docker push ...).
+  - name: szamlazz-mcp
+    newName: szamlazz-mcp
+    newTag: "2.0.0"
