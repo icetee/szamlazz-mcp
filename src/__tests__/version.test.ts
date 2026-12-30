@@ -4,15 +4,15 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 // The version the MCP server reports (src/index.ts createServer) is the package's version, and both release notes
-// sections name it: a bump that misses one of them fails here. Read as text: importing index.ts starts the server.
+// sections name it: a bump that misses one of them fails here. Read as text: the literal is what the server reports.
 const root = join(__dirname, "..", "..");
 const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf-8")) as { version: string };
 const lock = JSON.parse(readFileSync(join(root, "package-lock.json"), "utf-8")) as { version: string; packages: Record<string, { version?: string }> };
 
 test("the server reports the package version", () => {
-  const src = readFileSync(join(root, "src", "index.ts"), "utf-8");
+  const src = readFileSync(join(root, "src", "mcp-server.ts"), "utf-8");
   const m = src.match(/name: "szamlazz-hu",\s*version: "([^"]+)"/);
-  assert.ok(m, "the McpServer version literal is not found in src/index.ts");
+  assert.ok(m, "the McpServer version literal is not found in src/mcp-server.ts");
   assert.equal(m[1], pkg.version);
 });
 

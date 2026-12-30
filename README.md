@@ -273,9 +273,13 @@ A PDF fájlok alapértelmezetten a `~/Szamlak/{cégnév}/` mappába kerülnek me
 - Input validáció (dátumformátum, email, tömb méretek)
 - Az API kommunikáció kizárólag HTTPS-en történik
 
+## Hosztolt webes mód (egy cég, beállítás böngészőből)
+
+`node dist/http.js` egy HTTP szervert indít: a főoldalon böngészőből, egyszer állítod be az egyetlen céget (név, Agent API kulcs) és egy admin jelszót (utólag a felületen nem módosítható), a `/mcp` végpontot pedig a Claude (custom connector) OAuth-tal, ezzel a jelszóval éri el. Az API kulcs AES-256-GCM-mel titkosítva kerül a lemezre; a kulcsot a `SZAMLAZZ_MASTER_KEY` adja (`npm run generate-key`). Részletek és Docker Compose minta: [`examples/README.md`](examples/README.md#webes-mód-beállítás-böngészőből).
+
 ## Futtatás konténerben
 
-Docker Compose és Kubernetes minta az [`examples/`](examples/README.md) mappában. A szerver stdio-n beszél, ezért az MCP kliens indítja a konténerben (`docker compose run` vagy `kubectl exec`); a leírás a kliensbeállítást is tartalmazza.
+Docker Compose és Kubernetes minta az [`examples/`](examples/README.md) mappában: a webes mód mellett a stdio szerverhez is, amit az MCP kliens indít a konténerben (`docker compose run` vagy `kubectl exec`); a leírás a kliensbeállítást is tartalmazza.
 
 ## Fejlesztés és tesztek
 

@@ -7,3 +7,4 @@ examples
 .env
 **/secret.env
 companies.json
+**/data

@@ -1,0 +1,46 @@
+# Számlázz.hu MCP szerver webes módban: beállítóoldal a böngészőben, MCP végpont OAuth mögött (/mcp).
+#
+#   cp .env.example .env    # SZAMLAZZ_MASTER_KEY és BASE_URL kitöltése
+#   docker compose up -d --build
+#   docker compose logs szamlazz-mcp-web | grep Beállítókód
+#
+# A szerver sima HTTP-t beszél a 8080-as porton; az interneten HTTPS reverse proxy mögé tedd
+# (Caddy, Traefik, nginx, vagy a hosting szolgáltató TLS-e). Részletek: examples/README.md
+
+name: szamlazz-mcp-web
+
+services:
+  szamlazz-mcp-web:
+    build:
+      context: ../..
+    image: szamlazz-mcp:local
+    command: ["node", "dist/http.js"]
+    restart: unless-stopped
+    init: true
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      SZAMLAZZ_DATA_DIR: /data
+      PORT: "8080"
+    ports:
+      # Csak a gépről érhető el; a reverse proxy innen veszi. Közvetlen eléréshez: "8080:8080".
+      - "127.0.0.1:8080:8080"
+    volumes:
+      # state.json: a titkosított cégadat, a jelszó hash-e és az OAuth tokenek hash-e.
+      - data:/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  data:

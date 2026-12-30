@@ -26,6 +26,21 @@ export const isHosted: boolean = !!process.env.SMITHERY_HOSTED || !!process.env.
 /** In-memory config for hosted mode */
 let memoryConfig: Config = { companies: {} };
 
+/**
+ * Web mode (http.ts): the one company comes from the encrypted state file, read again on every call,
+ * so a change on the setup page takes effect at once. Nothing is written to disk by the tools.
+ */
+let externalConfig: (() => Config) | undefined;
+
+export function useExternalConfig(source: (() => Config) | undefined): void {
+  externalConfig = source;
+}
+
+/** True when the tools must not touch the filesystem: Smithery hosting or the web mode. */
+function diskless(): boolean {
+  return isHosted || externalConfig !== undefined;
+}
+
 // ============================================================
 // Config persistence
 // ============================================================
@@ -40,6 +55,7 @@ function ensureConfigDir(): void {
 }
 
 export function loadConfig(): Config {
+  if (externalConfig) return externalConfig();
   if (isHosted) return memoryConfig;
 
   ensureConfigDir();
@@ -56,6 +72,7 @@ export function loadConfig(): Config {
 }
 
 export function saveConfig(config: Config): void {
+  if (externalConfig) throw new Error("A cég adatai ezen a szerveren csak a webes beállítóoldalon módosíthatók.");
   if (isHosted) {
     memoryConfig = config;
     return;
@@ -130,7 +147,7 @@ export function handlePdf(config: Config, companyName: string, filename: string,
     throw new Error(`A PDF fájl mérete (${(pdfBuffer.length / 1024 / 1024).toFixed(1)} MB) meghaladja a megengedett maximumot (${MAX_PDF_SIZE / 1024 / 1024} MB).`);
   }
 
-  if (isHosted) {
+  if (diskless()) {
     return { pdfBase64: pdfBuffer.toString("base64") };
   }
 
@@ -174,7 +191,7 @@ export function writePdfSafely(outputDir: string, filename: string, pdfBuffer: B
 }
 
 export function validatePdfOutputDir(dirPath: string): void {
-  if (isHosted) return; // no-op in hosted mode
+  if (diskless()) return; // no-op without a filesystem
 
   const resolved = path.resolve(dirPath);
   const home = os.homedir();

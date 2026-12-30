@@ -14,11 +14,13 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 COPY --from=build /app/dist ./dist
-# The config (~/.szamlazz-mcp) and the PDFs (~/Szamlak) live here; created up front so a volume
-# mounted on them is initialised with the node user as owner.
-RUN mkdir -p /home/node/.szamlazz-mcp /home/node/Szamlak \
- && chown -R node:node /home/node \
- && chmod 700 /home/node/.szamlazz-mcp
+# stdio mode: the config (~/.szamlazz-mcp) and the PDFs (~/Szamlak). Web mode: /data (state.json).
+# Created up front so a volume mounted on them is initialised with the node user as owner.
+RUN mkdir -p /home/node/.szamlazz-mcp /home/node/Szamlak /data \
+ && chown -R node:node /home/node /data \
+ && chmod 700 /home/node/.szamlazz-mcp /data
 USER node
-# An MCP stdio server: the client starts it and talks over stdin/stdout (docker run -i).
+# Default: the MCP stdio server; the client starts it and talks over stdin/stdout (docker run -i).
+# Web mode (setup page + /mcp over HTTP on port 8080): command node dist/http.js, see examples/web.
+EXPOSE 8080
 CMD ["node", "dist/index.js"]

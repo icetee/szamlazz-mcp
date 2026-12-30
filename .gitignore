@@ -7,3 +7,5 @@ companies.json
 .nvmrc
 examples/kubernetes/secret.env
 examples/docker-compose/Szamlak/
+data/
+examples/web/.env

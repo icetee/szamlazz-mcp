@@ -6,6 +6,8 @@
 - Frissített függőségek: `@modelcontextprotocol/sdk` 1.32, `fast-xml-parser` 5.12, `zod` 4.6; az `npm audit` 0 sebezhetőséget jelez.
 - Új tesztek: konfiguráció és cégkezelés (ideiglenes home könyvtárban), az összes tool élő API-hívás nélkül, az XML-kérések escape-elése és alapértékei, valamint a lefordított szerver indítása stdio-n. `npm run test:coverage` lefedettségi riportot ad.
 - Docker Compose és Kubernetes minta (`examples/`): a kliens `docker compose run`-nal vagy `kubectl exec`-kel indítja a szervert, a konfiguráció kötetben/PVC-n marad. A Dockerfile többlépcsős lett (a `dist/` az image-ben épül, nem kell előtte helyben buildelni), és a konténer a `node` felhasználóként fut.
+- **Hosztolt webes mód** (`node dist/http.js`): böngészős beállítóoldal egyetlen céghez (név, Agent API kulcs, admin jelszó), az első beállításhoz a naplóba írt beállítókód kell. Az MCP végpont (`/mcp`, Streamable HTTP) OAuth 2.1 mögött van, egyfelhasználós bejelentkezéssel; a claude.ai custom connectorként is csatlakoztatható. Az API kulcs AES-256-GCM-mel titkosítva tárolódik, a kulcs a `SZAMLAZZ_MASTER_KEY` env változóból jön; a jelszó scrypt, a tokenek SHA-256 hash-ként. A beállítás egyszeri: mentés után a felület csak az asszisztens csatlakoztatásához szükséges URL-t mutatja; a cég adatai nem tekinthetők meg, az API kulcs és a jelszó nem módosítható. Új adatokhoz a szerver adatmappáját kell törölni. Ebben a módban a cégkezelő toolok nem érhetők el, a PDF-ek base64-ként jönnek vissza. Minta: `examples/web/`.
+- A `createServer` az `src/mcp-server.ts`-be került (a stdio és a webes belépési pont közös része); az `index.ts` kifelé ugyanazt exportálja.
 - GitHub Actions: `npm test` Linuxon, macOS-en és Windows-on, Node 22, 24 és 26 LTS-sel.
 
 ## 2.0.0
